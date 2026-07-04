@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Преглед — Острови</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav__logo">🏝️ Острови</span>
+  <div class="nav__links">
+    <a href="index.html">Почетна</a>
+    <a href="dnevnik.html">Дневник</a>
+    <a href="ostrov.html" class="active">Преглед</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <span class="hero__eyebrow">последните 7 дена</span>
+  <h1 class="hero__title" id="summary-title">Твоето островче</h1>
+  <p class="hero__subtitle" id="summary-sub"></p>
+  <div class="island-stage" id="island"></div>
+</section>
+
+<section class="section" id="week-section">
+  <div class="card">
+    <span class="card__label">неделна карта</span>
+    <p class="card__question">Расположение и сон по ден</p>
+    <div class="week-grid" id="week-grid"></div>
+  </div>
+</section>
+
+<section class="section" id="insight-section" style="margin-bottom:30px;"></section>
+
+<footer>Острови · приватно, само на твојот уред</footer>
+
+<script src="js/storage.js"></script>
+<script src="js/island.js"></script>
+<script>
+  const state = computeIslandState();
+  renderIsland(document.getElementById('island'), state);
+
+  const week = Storage.getLastNDays(7);
+
+  if (week.length === 0) {
+    document.getElementById('summary-sub').textContent = 'Сѐ уште нема внесови. Островчето чека на твојот прв ден.';
+    document.getElementById('week-section').innerHTML = `
+      <div class="card empty-state">
+        <p>Нема податоци за прикажување.</p>
+        <a href="dnevnik.html" class="btn" style="margin-top:14px; display:inline-block;">Внеси го првиот ден</a>
+      </div>`;
+  } else {
+    document.getElementById('summary-sub').textContent =
+      `Базирано на ${week.length} ${week.length === 1 ? 'внес' : 'внеса'} оваа недела.`;
+
+    const moodIcons = ['😞', '😕', '🙂', '😄'];
+    const dayNames = ['нед', 'пон', 'вто', 'сре', 'чет', 'пет', 'саб'];
+
+    const grid = document.getElementById('week-grid');
+    week.forEach(e => {
+      const d = new Date(e.date);
+      const iconIdx = e.mood < 0.25 ? 0 : e.mood < 0.5 ? 1 : e.mood < 0.75 ? 2 : 3;
+      const cell = document.createElement('div');
+      cell.className = 'day-pill';
+      cell.innerHTML = `
+        <span class="day-pill__label">${dayNames[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}</span>
+        <div class="day-pill__icon">${moodIcons[iconIdx]}</div>
+        <span class="day-pill__label" style="margin-top:4px;">${e.sleepHours}ч сон</span>`;
+      grid.appendChild(cell);
+    });
+
+    // едноставен инсајт - спореди ноќ со најмалку сон со просечно расположение тој ден
+    const sorted = [...week].sort((a,b) => a.sleepHours - b.sleepHours);
+    const lowestSleepDay = sorted[0];
+    const avgMood = week.reduce((s,e)=>s+e.mood,0) / week.length;
+
+    let insight = '';
+    if (week.length >= 3 && lowestSleepDay.mood < avgMood - 0.1) {
+      const d = new Date(lowestSleepDay.date);
+      insight = `Забележувам дека на ${d.getDate()}.${d.getMonth()+1}, со само ${lowestSleepDay.sleepHours}ч сон, расположението беше пониско од просекот. Можеби сонот и расположението одат рака под рака кај тебе.`;
+    } else if (state.social > 0.6) {
+      insight = 'Имаш солидна социјална поврзаност оваа недела — затоа мостот на островчето е поцврст.';
+    } else {
+      insight = 'Продолжи со дневните внесови — по 7 дена островчето дава појасна слика.';
+    }
+
+    document.getElementById('insight-section').innerHTML = `
+      <div class="card">
+        <span class="card__label">забелешка</span>
+        <p class="card__question" style="font-size:1rem; font-weight:400; font-family:var(--font-body);">${insight}</p>
+      </div>`;
+  }
+</script>
+</body>
+</html>

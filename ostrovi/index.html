@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Острови — твоето островче</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav__logo">🏝️ Острови</span>
+  <div class="nav__links">
+    <a href="index.html" class="active">Почетна</a>
+    <a href="dnevnik.html">Дневник</a>
+    <a href="ostrov.html">Преглед</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <span class="hero__eyebrow">твојот личен простор</span>
+  <h1 class="hero__title">Островче кое расте со тебе</h1>
+  <p class="hero__subtitle">Секој ден остави трага — расположение, сон, луѓе околу тебе. Островчето го одразува тоа на свој начин.</p>
+
+  <div class="island-stage" id="island"></div>
+</section>
+
+<section class="section">
+  <div class="card" style="text-align:center;">
+    <p class="card__question" id="cta-text">Сè уште немаш внес за денес</p>
+    <p class="note" id="cta-note" style="margin-bottom:18px;">Одвои 30 секунди — островчето ќе ти каже фала</p>
+    <a href="dnevnik.html" class="btn">Внеси го денешниот ден</a>
+  </div>
+</section>
+
+<footer>Острови · приватно, само на твојот уред</footer>
+
+<script src="js/storage.js"></script>
+<script src="js/island.js"></script>
+<script>
+  const state = computeIslandState();
+  renderIsland(document.getElementById('island'), state);
+
+  const today = Storage.getToday();
+  if (today) {
+    document.getElementById('cta-text').textContent = 'Денешниот внес е зачуван 🌤️';
+    document.getElementById('cta-note').textContent = 'Врати се утре да го продолжиш растењето';
+  }
+</script>
+</body>
+</html>

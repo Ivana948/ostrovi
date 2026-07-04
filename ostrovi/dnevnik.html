@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дневник — Острови</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav__logo">🏝️ Острови</span>
+  <div class="nav__links">
+    <a href="index.html">Почетна</a>
+    <a href="dnevnik.html" class="active">Дневник</a>
+    <a href="ostrov.html">Преглед</a>
+  </div>
+</nav>
+
+<section class="hero" style="padding-bottom:0;">
+  <span class="hero__eyebrow" id="date-label">денес</span>
+  <h1 class="hero__title">Како помина денеска?</h1>
+</section>
+
+<section class="section">
+
+  <div class="card">
+    <span class="card__label">01 · расположение</span>
+    <p class="card__question">Кое чувство најмногу те следеше денес?</p>
+    <div class="mood-row" id="mood-row">
+      <button class="mood-btn" data-value="0.1"><span>😞</span>Тешко</button>
+      <button class="mood-btn" data-value="0.35"><span>😕</span>Не баш</button>
+      <button class="mood-btn" data-value="0.6"><span>🙂</span>Добро</button>
+      <button class="mood-btn" data-value="0.85"><span>😄</span>Одлично</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="card__label">02 · сон</span>
+    <p class="card__question">Колку часа спиеше минатата ноќ?</p>
+    <div class="slider-wrap">
+      <input type="range" id="sleep-slider" min="3" max="11" step="0.5" value="7">
+      <div class="slider-readout"><span id="sleep-readout">7</span> часа</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="card__label">03 · поврзаност</span>
+    <p class="card__question">Дали имаше момент со пријател/семејство што те израдува?</p>
+    <textarea class="text-input" id="social-text" rows="2" placeholder="По избор — напиши еден збор или реченица..."></textarea>
+    <div class="slider-wrap" style="margin-top:14px;">
+      <input type="range" id="social-slider" min="0" max="4" step="1" value="2">
+      <div class="slider-readout" id="social-readout">Умерено поврзан/а денес</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <a href="index.html" class="btn btn--ghost" style="margin-right:10px;">Откажи</a>
+    <button class="btn" id="save-btn">Зачувај денешен ден</button>
+  </div>
+
+</section>
+
+<footer>Острови · приватно, само на твојот уред</footer>
+
+<script src="js/storage.js"></script>
+<script>
+  document.getElementById('date-label').textContent =
+    new Date().toLocaleDateString('mk-MK', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  // mood selection
+  let selectedMood = null;
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedMood = parseFloat(btn.dataset.value);
+    });
+  });
+
+  // sleep slider
+  const sleepSlider = document.getElementById('sleep-slider');
+  const sleepReadout = document.getElementById('sleep-readout');
+  sleepSlider.addEventListener('input', () => sleepReadout.textContent = sleepSlider.value);
+
+  // social slider
+  const socialLabels = ['Сам/а денес', 'Малку поврзан/а', 'Умерено поврзан/а денес', 'Добро поврзан/а', 'Многу поврзан/а денес'];
+  const socialSlider = document.getElementById('social-slider');
+  const socialReadout = document.getElementById('social-readout');
+  socialSlider.addEventListener('input', () => {
+    socialReadout.textContent = socialLabels[socialSlider.value];
+  });
+
+  // pre-fill if entry exists for today
+  const existing = Storage.getToday();
+  if (existing) {
+    selectedMood = existing.mood;
+    const moodBtn = [...document.querySelectorAll('.mood-btn')]
+      .find(b => parseFloat(b.dataset.value) === existing.mood);
+    if (moodBtn) moodBtn.classList.add('selected');
+    sleepSlider.value = existing.sleepHours;
+    sleepReadout.textContent = existing.sleepHours;
+    socialSlider.value = existing.socialRaw ?? 2;
+    socialReadout.textContent = socialLabels[socialSlider.value];
+    document.getElementById('social-text').value = existing.note || '';
+  }
+
+  document.getElementById('save-btn').addEventListener('click', () => {
+    if (selectedMood === null) {
+      alert('Избери едно од четирите расположенија пред да зачуваш.');
+      return;
+    }
+    const sleepHours = parseFloat(sleepSlider.value);
+    const sleepNorm = Math.min(1, Math.max(0, (sleepHours - 4) / 6)); // 4-10h -> 0..1
+
+    Storage.saveEntry({
+      date: Storage.todayKey(),
+      mood: selectedMood,
+      sleepHours,
+      sleep: sleepNorm,
+      socialRaw: parseInt(socialSlider.value),
+      social: parseInt(socialSlider.value) / 4,
+      note: document.getElementById('social-text').value.trim()
+    });
+
+    window.location.href = 'ostrov.html';
+  });
+</script>
+</body>
+</html>
